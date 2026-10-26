@@ -30,7 +30,7 @@ import {
 import { guitarShapes, type GuitarShape } from '../theory/shapes.ts'
 import { cn } from './cn.ts'
 import { HelpTip } from './HelpTip.tsx'
-import { Segmented } from './ui.tsx'
+import { Disclosure, Segmented } from './ui.tsx'
 
 const ROLE_CLASS: Record<ToneRole, string> = {
   root: 'bg-root text-ink',
@@ -49,7 +49,7 @@ const ROLE_NAME: Record<ToneRole, string> = {
 }
 
 export function FretboardView() {
-  const { session, setInstrument, setBoardMode, setLabelMode, setBassPosition, setGuitarShapeId } = useSession()
+  const { session, setInstrument, setTimbre, setBoardMode, setLabelMode, setBassPosition, setGuitarShapeId } = useSession()
   const audio = useAudio()
   const scroller = useRef<HTMLDivElement>(null)
   const symbol = resolveActiveSymbol(session, audio.playing ? audio.index : null)
@@ -60,6 +60,7 @@ export function FretboardView() {
   const shape = shapes.find((item) => item.id === session.guitarShapeId) ?? null
   const rootPc = tones.find((tone) => tone.role === 'root')?.pc ?? pitchClass(session.tonic)
   const [picked, setPicked] = useState<{ stringNumber: number; fret: number } | null>(null)
+  const [open, setOpen] = useState(true)
 
   useEffect(() => {
     const node = scroller.current
@@ -77,6 +78,7 @@ export function FretboardView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="relative">
           <div className="flex items-center gap-2">
+            <Disclosure open={open} label="指板" onToggle={() => setOpen((current) => !current)} />
             <h2 className="font-display text-2xl font-semibold tracking-tight">指板</h2>
             <HelpTip label="指板">
               <ul className="space-y-2">
@@ -87,24 +89,33 @@ export function FretboardView() {
               </ul>
             </HelpTip>
           </div>
-          <p className="mt-1 text-sm text-muted">
-            {session.boardMode === 'chord'
-              ? `${displayChordSymbol(symbol)} の構成音`
-              : `${prettifyAccidentals(session.tonic)} ${modeLabel(session.mode, session.minorVariant)} のスケール`}
-          </p>
         </div>
-        <Segmented
-          label="楽器"
-          value={session.instrument}
-          onChange={setInstrument}
-          options={[
-            { value: 'bass', label: 'ベース' },
-            { value: 'guitar', label: 'ギター' },
-          ]}
-        />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Segmented
+            label="楽器"
+            value={session.instrument}
+            onChange={setInstrument}
+            options={[
+              { value: 'bass', label: 'ベース' },
+              { value: 'guitar', label: 'ギター' },
+            ]}
+          />
+          <Segmented
+            label="音色"
+            value={session.timbre}
+            onChange={setTimbre}
+            options={[
+              { value: 'clean', label: 'クリーン' },
+              { value: 'warm', label: 'ウォーム' },
+              { value: 'slap', label: 'スラップ' },
+            ]}
+          />
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      {open && (
+      <>
+      <div className="flex flex-wrap items-center gap-2">
         <Segmented
           label="表示内容"
           value={session.boardMode}
@@ -123,24 +134,28 @@ export function FretboardView() {
             { value: 'degree', label: '度数' },
           ]}
         />
+        <div className="ml-auto flex flex-wrap gap-3 text-xs text-muted">
+          {(['root', 'third', 'fifth', 'seventh'] as ToneRole[]).map((role) => (
+            <span key={role} className="inline-flex items-center gap-1.5">
+              <i className={cn('h-2.5 w-2.5 rounded-full', ROLE_CLASS[role])} />
+              {ROLE_NAME[role]}
+            </span>
+          ))}
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="shrink-0 text-sm text-muted">
+          {session.boardMode === 'chord'
+            ? `${displayChordSymbol(symbol)} の構成音`
+            : `${prettifyAccidentals(session.tonic)} ${modeLabel(session.mode, session.minorVariant)} のスケール`}
+        </p>
         {tones.map((tone) => (
           <span
             key={`${tone.interval}-${tone.name}`}
             className={cn('rounded-full px-3 py-1 font-display text-sm font-semibold', ROLE_CLASS[tone.role])}
           >
             {session.labelMode === 'degree' ? tone.degreeLabel : prettifyAccidentals(tone.name)}
-          </span>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-3 text-xs text-muted">
-        {(['root', 'third', 'fifth', 'seventh'] as ToneRole[]).map((role) => (
-          <span key={role} className="inline-flex items-center gap-1.5">
-            <i className={cn('h-2.5 w-2.5 rounded-full', ROLE_CLASS[role])} />
-            {ROLE_NAME[role]}
           </span>
         ))}
       </div>
@@ -292,6 +307,8 @@ export function FretboardView() {
           ? `${pickedCell.stringNumber}弦 ${pickedCell.fret === 0 ? '開放' : `${pickedCell.fret}フレット`} · ${prettifyAccidentals(pickedCell.name)}${pickedCell.octave} · ${pickedCell.relation}`
           : ''}
       </p>
+      </>
+      )}
     </section>
   )
 }

@@ -66,7 +66,7 @@ export function CircleView() {
 
   return (
     <section className="space-y-3">
-      <div className="relative flex items-center gap-2">
+      <div className="relative flex flex-wrap items-center gap-2">
         <h2 className="font-display text-2xl font-semibold tracking-tight">五度圏</h2>
         <HelpTip label="五度圏">
           <ul className="space-y-2">
@@ -75,9 +75,6 @@ export function CircleView() {
             <li>緑はトニック、青はサブドミナント、黄はドミナントです。</li>
           </ul>
         </HelpTip>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
         <Segmented
           label="長調と短調"
           value={session.mode}

@@ -5,18 +5,14 @@ import { MetronomePanel } from './MetronomePanel.tsx'
 import { MetronomeStage } from './MetronomeStage.tsx'
 import { resolveActiveSymbol } from '../state/active.ts'
 import { useSession } from '../state/session.tsx'
-import { diatonicChords, displayChordSymbol, meterOf, romanForSymbol, type Timbre, type TimeSignature } from '../theory/music.ts'
+import { subdivisionShortLabel } from '../theory/metronome.ts'
+import { diatonicChords, displayChordSymbol, meterOf, romanForSymbol, type TimeSignature } from '../theory/music.ts'
 import { cn } from './cn.ts'
 
 const TIME_SIGNATURES: TimeSignature[] = ['4/4', '3/4', '6/8', '5/8']
-const TIMBRES: { value: Timbre; label: string }[] = [
-  { value: 'clean', label: 'クリーン' },
-  { value: 'warm', label: 'ウォーム' },
-  { value: 'slap', label: 'スラップ' },
-]
 
 export function TransportBar() {
-  const { session, setBpm, setTimeSig, setLoop, setInstrument, setTimbre } = useSession()
+  const { session, setBpm, setTimeSig, setLoop } = useSession()
   const audio = useAudio()
   const [metroOpen, setMetroOpen] = useState(false)
   const [stageOpen, setStageOpen] = useState(false)
@@ -54,14 +50,24 @@ export function TransportBar() {
             {audio.playing ? <PauseIcon /> : <PlayIcon />}
           </button>
           <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <p className="truncate font-display text-2xl leading-none font-semibold">
                 {displayChordSymbol(symbol)}
               </p>
-              <p className="text-xs text-muted">{roman ?? '進行'}</p>
-            </div>
-            <div className="mt-2 flex items-center gap-2">
-              <div className="flex rounded-full bg-white/6 p-0.5">
+              <p className="shrink-0 text-xs text-muted">{roman ?? '進行'}</p>
+              <button
+                type="button"
+                aria-pressed={session.loop}
+                aria-label="ループ再生"
+                onClick={() => setLoop(!session.loop)}
+                className={cn(
+                  'h-7 shrink-0 rounded-full border px-3 text-xs',
+                  session.loop ? 'border-tonic text-tonic' : 'border-line text-muted',
+                )}
+              >
+                ループ
+              </button>
+              <div className="flex shrink-0 rounded-full bg-white/6 p-0.5">
                 {TIME_SIGNATURES.map((signature) => (
                   <button
                     key={signature}
@@ -77,122 +83,85 @@ export function TransportBar() {
                   </button>
                 ))}
               </div>
-              <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">
-                <span className="w-8 shrink-0 font-display text-sm text-paper">{session.bpm}</span>
-                <input
-                  aria-label="BPM"
-                  type="range"
-                  min={40}
-                  max={220}
-                  value={session.bpm}
-                  onChange={(event) => setBpm(Number(event.target.value))}
-                  className="min-w-0 flex-1 accent-tonic"
-                />
-              </label>
+            </div>
+            <div className="mt-2 flex min-w-0 items-center gap-2">
+              <span className="w-8 shrink-0 font-display text-sm text-paper tabular-nums">{session.bpm}</span>
+              <button
+                type="button"
+                aria-pressed={metroOn}
+                onClick={() => void audio.toggleClick()}
+                className={cn(
+                  'h-8 shrink-0 rounded-full border px-3 text-xs whitespace-nowrap',
+                  metroOn ? 'border-tonic text-tonic' : 'border-line text-muted',
+                )}
+              >
+                メトロノーム
+              </button>
+              <span className="shrink-0 text-xs text-paper">{subdivisionShortLabel(session.click.subdivision)}</span>
+              <button
+                type="button"
+                aria-expanded={metroOpen}
+                aria-label="メトロノームの詳細"
+                onClick={() => setMetroOpen((open) => !open)}
+                className={cn(
+                  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border',
+                  metroOpen ? 'border-tonic text-tonic' : 'border-line text-muted',
+                )}
+              >
+                <SlidersIcon />
+              </button>
+              <button
+                type="button"
+                aria-expanded={stageOpen}
+                aria-label="メトロノーム画面"
+                onClick={() => setStageOpen((open) => !open)}
+                className="flex h-8 items-center gap-1 rounded-full px-1"
+              >
+                {Array.from({ length: beats }, (_, beat) => (
+                  <span
+                    key={beat}
+                    className={cn(
+                      'h-2 w-2 rounded-full',
+                      moving && audio.beat === beat ? 'bg-tonic' : 'bg-white/20',
+                    )}
+                  />
+                ))}
+              </button>
             </div>
           </div>
-          <button
-            type="button"
-            aria-pressed={session.loop}
-            aria-label="ループ再生"
-            onClick={() => setLoop(!session.loop)}
-            className={cn(
-              'h-11 rounded-full border px-3 text-xs',
-              session.loop ? 'border-tonic text-tonic' : 'border-line text-muted',
-            )}
-          >
-            ループ
-          </button>
-        </div>
-        <div className="mt-1.5 flex items-center gap-1.5">
-          <SegmentMini
-            label="楽器"
-            value={session.instrument}
-            options={[
-              { value: 'bass' as const, label: 'ベース' },
-              { value: 'guitar' as const, label: 'ギター' },
-            ]}
-            onChange={setInstrument}
-          />
-          <SegmentMini label="音色" value={session.timbre} options={TIMBRES} onChange={setTimbre} />
         </div>
         <div className="mt-1.5 flex items-center gap-2">
           <button
             type="button"
-            aria-pressed={metroOn}
-            onClick={() => void audio.toggleClick()}
-            className={cn(
-              'h-8 shrink-0 rounded-full border px-3 text-xs whitespace-nowrap',
-              metroOn ? 'border-tonic text-tonic' : 'border-line text-muted',
-            )}
+            aria-label="BPMを下げる"
+            disabled={session.bpm <= 40}
+            onClick={() => setBpm(session.bpm - 1)}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/6 text-sm text-paper disabled:opacity-30"
           >
-            メトロノーム
+            −
           </button>
+          <input
+            aria-label="BPM"
+            type="range"
+            min={40}
+            max={220}
+            value={session.bpm}
+            onChange={(event) => setBpm(Number(event.target.value))}
+            className="min-w-0 flex-1 accent-tonic"
+          />
           <button
             type="button"
-            aria-expanded={metroOpen}
-            aria-label="メトロノームの詳細"
-            onClick={() => setMetroOpen((open) => !open)}
-            className={cn(
-              'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border',
-              metroOpen ? 'border-tonic text-tonic' : 'border-line text-muted',
-            )}
+            aria-label="BPMを上げる"
+            disabled={session.bpm >= 220}
+            onClick={() => setBpm(session.bpm + 1)}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/6 text-sm text-paper disabled:opacity-30"
           >
-            <SlidersIcon />
-          </button>
-          <button
-            type="button"
-            aria-expanded={stageOpen}
-            aria-label="メトロノーム画面"
-            onClick={() => setStageOpen((open) => !open)}
-            className="flex h-8 items-center gap-1 rounded-full px-1"
-          >
-            {Array.from({ length: beats }, (_, beat) => (
-              <span
-                key={beat}
-                className={cn(
-                  'h-2 w-2 rounded-full',
-                  moving && audio.beat === beat ? 'bg-tonic' : 'bg-white/20',
-                )}
-              />
-            ))}
+            +
           </button>
         </div>
         {audio.error && <p className="mt-1 text-xs text-dom">{audio.error}</p>}
       </div>
     </footer>
-  )
-}
-
-function SegmentMini<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: T
-  options: { value: T; label: string }[]
-  onChange: (value: T) => void
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex shrink-0 rounded-full bg-white/6 p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            'h-8 shrink-0 rounded-full px-2 text-xs whitespace-nowrap',
-            option.value === value ? 'bg-tonic text-ink' : 'text-muted',
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
   )
 }
 

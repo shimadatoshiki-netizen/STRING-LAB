@@ -59,6 +59,38 @@ export function isDrumGroove(value: string): value is DrumGroove {
   return value === 'beat8' || value === 'beat16' || value === 'four'
 }
 
+const SUBDIVISION_LABEL: Record<Subdivision, string> = {
+  quarter: '拍',
+  eighth: '8分',
+  triplet: '3連',
+  sixteenth: '16分',
+  beat8: '8ビート',
+  beat16: '16ビート',
+  four: '4つ打ち',
+}
+
+export const SUBDIVISION_OPTIONS: { value: Subdivision; label: string }[] = (
+  Object.entries(SUBDIVISION_LABEL) as [Subdivision, string][]
+).map(([value, label]) => ({ value, label }))
+
+const SUBDIVISION_SHORT: Record<Subdivision, string> = {
+  quarter: '拍',
+  eighth: '8分',
+  triplet: '3連',
+  sixteenth: '16分',
+  beat8: '8ビ',
+  beat16: '16ビ',
+  four: '4つ打',
+}
+
+export function subdivisionLabel(value: Subdivision): string {
+  return SUBDIVISION_LABEL[value]
+}
+
+export function subdivisionShortLabel(value: Subdivision): string {
+  return SUBDIVISION_SHORT[value]
+}
+
 /** Eighth-note meters already are 6/8 and 5/8. Quarter-note meters get denser subdivisions. */
 export function grooveParts(groove: DrumGroove, beatCount: number): number {
   const eighthPulse = beatCount >= 5

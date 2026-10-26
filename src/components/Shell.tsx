@@ -8,12 +8,12 @@ import { cn } from './cn.ts'
 
 const TABS = [
   { id: 'circle', label: '五度圏' },
-  { id: 'progression', label: '進行' },
   { id: 'fretboard', label: '指板' },
 ] as const
 
 export function Shell() {
   const { session, setTab } = useSession()
+  const tab = session.tab === 'progression' ? 'fretboard' : session.tab
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-line/80 bg-ink/90 backdrop-blur">
@@ -27,31 +27,35 @@ export function Shell() {
           </p>
         </div>
         <nav aria-label="画面" className="mx-auto flex max-w-5xl gap-1 px-3 pb-3">
-          {TABS.map((tab) => {
-            const selected = session.tab === tab.id
+          {TABS.map((item) => {
+            const selected = tab === item.id
             return (
               <button
-                key={tab.id}
+                key={item.id}
                 type="button"
                 role="tab"
-                data-testid={`tab-${tab.id}`}
+                data-testid={`tab-${item.id}`}
                 aria-selected={selected}
-                onClick={() => setTab(tab.id)}
+                onClick={() => setTab(item.id)}
                 className={cn(
                   'h-11 flex-1 rounded-full text-sm font-medium',
                   selected ? 'bg-paper text-ink' : 'bg-white/5 text-muted',
                 )}
               >
-                {tab.label}
+                {item.label}
               </button>
             )
           })}
         </nav>
       </header>
       <main className="mx-auto w-full max-w-5xl px-4 pt-5 pb-60">
-        {session.tab === 'circle' && <CircleView />}
-        {session.tab === 'progression' && <ProgressionView />}
-        {session.tab === 'fretboard' && <FretboardView />}
+        {tab === 'circle' && <CircleView />}
+        {tab === 'fretboard' && (
+          <div className="space-y-8">
+            <ProgressionView />
+            <FretboardView />
+          </div>
+        )}
       </main>
       <TransportBar />
     </div>

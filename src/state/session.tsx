@@ -175,7 +175,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           selectedId: progression[0]?.id ?? null,
           bpm: song.bpm,
           timeSig: song.timeSig,
-          tab: 'progression',
+          tab: 'fretboard',
         }))
       },
       deleteSong: (id) => {

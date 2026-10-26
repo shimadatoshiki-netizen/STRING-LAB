@@ -1,7 +1,7 @@
-import { useRef, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useAudio } from '../audio/AudioProvider.tsx'
 import { useSession } from '../state/session.tsx'
-import { bpmFromTaps, type Accent, type ClickSound, type Subdivision, type TrainerEvery, type TrainerStep } from '../theory/metronome.ts'
+import { SUBDIVISION_OPTIONS, type Accent, type ClickSound, type TrainerEvery, type TrainerStep } from '../theory/metronome.ts'
 import { meterOf } from '../theory/music.ts'
 import { cn } from './cn.ts'
 
@@ -13,16 +13,6 @@ const SOUNDS: { value: ClickSound; label: string }[] = [
   { value: 'kick', label: 'キック' },
   { value: 'beep', label: 'ビープ' },
   { value: 'rim', label: 'リム' },
-]
-
-const SUBDIVISIONS: { value: Subdivision; label: string }[] = [
-  { value: 'quarter', label: '拍' },
-  { value: 'eighth', label: '8分' },
-  { value: 'triplet', label: '3連' },
-  { value: 'sixteenth', label: '16分' },
-  { value: 'beat8', label: '8ビート' },
-  { value: 'beat16', label: '16ビート' },
-  { value: 'four', label: '4つ打ち' },
 ]
 
 const STEPS: { value: TrainerStep; label: string }[] = [
@@ -48,33 +38,14 @@ const MUTES: { play: number; rest: number; label: string; name: string }[] = [
 const ACCENT_NAME: Record<Accent, string> = { strong: '強', normal: '中', mute: '無' }
 
 export function MetronomePanel() {
-  const { session, setBpm, patchClick, cycleAccent } = useSession()
+  const { session, patchClick, cycleAccent } = useSession()
   const audio = useAudio()
-  const taps = useRef<number[]>([])
   const beats = meterOf(session.timeSig).beats
   const click = session.click
 
-  const tapTempo = () => {
-    const at = performance.now()
-    const recent = taps.current.filter((time) => at - time < 2000)
-    recent.push(at)
-    taps.current = recent.slice(-6)
-    const bpm = bpmFromTaps(taps.current)
-    if (bpm != null) setBpm(bpm)
-  }
-
   return (
     <div data-testid="metronome-panel" className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-display text-sm font-semibold">メトロノーム</p>
-        <button
-          type="button"
-          onClick={tapTempo}
-          className="h-8 rounded-full border border-line px-3 text-xs text-paper"
-        >
-          タップ
-        </button>
-      </div>
+      <p className="font-display text-sm font-semibold">メトロノーム</p>
 
       <Field label="音">
         {SOUNDS.map((sound) => (
@@ -92,7 +63,7 @@ export function MetronomePanel() {
       </Field>
 
       <Field label="分割">
-        {SUBDIVISIONS.map((item) => (
+        {SUBDIVISION_OPTIONS.map((item) => (
           <Chip
             key={item.value}
             pressed={click.subdivision === item.value}

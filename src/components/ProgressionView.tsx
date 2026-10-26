@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useAudio } from '../audio/AudioProvider.tsx'
-import { resolveActiveSymbol } from '../state/active.ts'
 import { useSession } from '../state/session.tsx'
 import {
   diatonicChords,
@@ -9,6 +8,7 @@ import {
 } from '../theory/music.ts'
 import { cn } from './cn.ts'
 import { HelpTip } from './HelpTip.tsx'
+import { Disclosure } from './ui.tsx'
 
 export function ProgressionView() {
   const { session, library, removeChord, moveChord, selectChord, clearProgression, saveCurrent, loadSong, deleteSong } =
@@ -17,11 +17,13 @@ export function ProgressionView() {
   const chords = diatonicChords(session.tonic, session.mode, session.minorVariant, session.sevenths)
   const suggestion = `${session.tonic} ${session.progression.map((slot) => displayChordSymbol(slot.symbol)).join(' ')}`.slice(0, 40)
   const [name, setName] = useState('')
+  const [open, setOpen] = useState(true)
 
   return (
     <section className="space-y-5">
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
+          <Disclosure open={open} label="コード進行" onToggle={() => setOpen((current) => !current)} />
           <h2 className="font-display text-2xl font-semibold tracking-tight">コード進行</h2>
           <HelpTip label="コード進行">
             <ul className="space-y-2">
@@ -41,7 +43,7 @@ export function ProgressionView() {
         </button>
       </div>
 
-      {session.progression.length === 0 ? (
+      {open && (session.progression.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
           五度圏のダイアトニックコードをタップすると、ここに並びます。
         </div>
@@ -99,8 +101,9 @@ export function ProgressionView() {
             )
           })}
         </div>
-      )}
+      ))}
 
+      {open && (
       <form
         className="rounded-3xl border border-line bg-panel p-4"
         onSubmit={(event) => {
@@ -154,10 +157,7 @@ export function ProgressionView() {
           </ul>
         )}
       </form>
-
-      <p className="text-xs text-muted">
-        再生中のコードは {displayChordSymbol(resolveActiveSymbol(session, audio.playing ? audio.index : null))} です。
-      </p>
+      )}
     </section>
   )
 }
