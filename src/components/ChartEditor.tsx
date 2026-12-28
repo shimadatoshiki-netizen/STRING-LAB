@@ -106,7 +106,7 @@ export function ChartEditor() {
               <option value="custom">{SECTION_PRESETS.includes(section.name as (typeof SECTION_PRESETS)[number]) ? 'その他' : section.name}</option>
             </select>
           </label>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <div className="grid grid-cols-4 gap-1 md:gap-2">
             {section.measureIds.map((measureId) => {
               const measure = measures.find((item) => item.id === measureId)
               if (!measure) return null
@@ -118,7 +118,7 @@ export function ChartEditor() {
                 <article
                   key={measure.id}
                   className={cn(
-                    'min-w-0 rounded-2xl border bg-panel p-2',
+                    'min-w-0 rounded-xl border bg-panel p-1 md:rounded-2xl md:p-2',
                     current && 'border-tonic',
                     selected && !current && 'border-white/70',
                     !selected && !current && 'border-line',
@@ -126,12 +126,12 @@ export function ChartEditor() {
                 >
                   <button
                     type="button"
-                    className="mb-2 text-xs text-muted"
+                    className="mb-1 text-[10px] text-muted md:mb-2 md:text-xs"
                     onClick={() => selectMeasure(measure.id, 0)}
                   >
                     {number}
                   </button>
-                  <div className="relative h-16 rounded-xl bg-ink/60">
+                  <div className="relative h-12 rounded-lg bg-ink/60 md:h-16 md:rounded-xl">
                     {Array.from({ length: beats }, (_, beat) => (
                       <div
                         key={beat}
@@ -161,13 +161,13 @@ export function ChartEditor() {
                             selectChord(chord.id)
                           }}
                           className={cn(
-                            'absolute top-1 bottom-1 overflow-hidden rounded-lg px-1 text-left',
+                            'absolute top-0.5 bottom-0.5 overflow-hidden rounded-md px-0.5 text-left md:top-1 md:bottom-1 md:rounded-lg md:px-1',
                             chord.id === session.selectedId ? 'bg-tonic text-ink' : 'bg-white/10 text-paper',
                           )}
                           style={{ left: `${(start / beats) * 100}%`, width: `${(span / beats) * 100}%` }}
                         >
-                          <span className="block text-[10px] leading-none opacity-80">{roman ?? ''}</span>
-                          <span className="block font-display text-sm leading-tight font-semibold break-words">
+                          <span className="block text-[9px] leading-none opacity-80 md:text-[10px]">{roman ?? ''}</span>
+                          <span className="block font-display text-[11px] leading-tight font-semibold break-words md:text-sm">
                             {displayChordSymbol(chord.symbol)}
                           </span>
                         </button>
@@ -183,7 +183,7 @@ export function ChartEditor() {
                         aria-pressed={selected && session.selectedBeat === beat}
                         onClick={() => selectMeasure(measure.id, beat)}
                         className={cn(
-                          'h-7 min-w-0 flex-1 rounded-md text-[11px]',
+                          'h-6 min-w-0 flex-1 rounded-md text-[10px] md:h-7 md:text-[11px]',
                           selected && session.selectedBeat === beat ? 'bg-paper text-ink' : 'bg-white/6 text-muted',
                         )}
                       >
@@ -191,17 +191,17 @@ export function ChartEditor() {
                       </button>
                     ))}
                   </div>
-                  <div className="mt-1 grid grid-cols-4 gap-1">
-                    <button type="button" aria-label={`${number}小節目を前へ`} className="h-7 rounded-full bg-white/6 text-xs" onClick={() => moveChartMeasure(measure.id, -1)}>
+                  <div className="mt-1 grid grid-cols-2 gap-0.5 md:grid-cols-4 md:gap-1">
+                    <button type="button" aria-label={`${number}小節目を前へ`} className="h-6 rounded-full bg-white/6 text-[10px] md:h-7 md:text-xs" onClick={() => moveChartMeasure(measure.id, -1)}>
                       ←
                     </button>
-                    <button type="button" aria-label={`${number}小節目を後ろへ`} className="h-7 rounded-full bg-white/6 text-xs" onClick={() => moveChartMeasure(measure.id, 1)}>
+                    <button type="button" aria-label={`${number}小節目を後ろへ`} className="h-6 rounded-full bg-white/6 text-[10px] md:h-7 md:text-xs" onClick={() => moveChartMeasure(measure.id, 1)}>
                       →
                     </button>
-                    <button type="button" aria-label={`${number}小節目を複製`} className="h-7 rounded-full bg-white/6 text-xs" onClick={() => duplicateChartMeasure(measure.id)}>
+                    <button type="button" aria-label={`${number}小節目を複製`} className="h-6 rounded-full bg-white/6 text-[10px] md:h-7 md:text-xs" onClick={() => duplicateChartMeasure(measure.id)}>
                       複製
                     </button>
-                    <button type="button" aria-label={`${number}小節目を削除`} className="h-7 rounded-full bg-white/6 text-xs" onClick={() => deleteChartMeasure(measure.id)}>
+                    <button type="button" aria-label={`${number}小節目を削除`} className="h-6 rounded-full bg-white/6 text-[10px] md:h-7 md:text-xs" onClick={() => deleteChartMeasure(measure.id)}>
                       削除
                     </button>
                   </div>

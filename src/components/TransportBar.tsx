@@ -50,8 +50,8 @@ export function TransportBar() {
             {audio.playing ? <PauseIcon /> : <PlayIcon />}
           </button>
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <p className="truncate font-display text-2xl leading-none font-semibold">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+              <p className="shrink-0 whitespace-nowrap font-display text-2xl leading-none font-semibold">
                 {displayChordSymbol(symbol)}
               </p>
               <p className="shrink-0 text-xs text-muted">{roman ?? '進行'}</p>
@@ -67,7 +67,7 @@ export function TransportBar() {
               >
                 ループ
               </button>
-              <div className="flex shrink-0 rounded-full bg-white/6 p-0.5">
+              <div className="flex shrink-0 rounded-full bg-white/6 p-0.5 max-sm:basis-full">
                 {TIME_SIGNATURES.map((signature) => (
                   <button
                     key={signature}
@@ -75,7 +75,7 @@ export function TransportBar() {
                     aria-pressed={session.timeSig === signature}
                     onClick={() => setTimeSig(signature)}
                     className={cn(
-                      'h-7 rounded-full px-2 text-xs',
+                      'h-7 rounded-full px-2 text-xs max-sm:flex-1',
                       session.timeSig === signature ? 'bg-panel-2 text-paper' : 'text-muted',
                     )}
                   >
@@ -84,7 +84,7 @@ export function TransportBar() {
                 ))}
               </div>
             </div>
-            <div className="mt-2 flex min-w-0 items-center gap-2">
+            <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
               <span className="w-8 shrink-0 font-display text-sm text-paper tabular-nums">{session.bpm}</span>
               <button
                 type="button"
