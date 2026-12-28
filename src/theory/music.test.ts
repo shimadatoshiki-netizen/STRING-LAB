@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { fretMidi, midiOctave, tuning } from './fretboard.ts'
 import {
+  chordSymbolFor,
   chordTones,
+  chromaticRoots,
   CIRCLE_KEYS,
   diatonicAtPitchClass,
   diatonicChords,
   displayChordSymbol,
   makeSpeller,
   pitchClass,
+  resolveBoardScale,
+  resolveScaleKind,
+  scaleContextForSymbol,
   scaleNotes,
+  scaleTones,
+  scaleTonesForKind,
   voiceMidi,
 } from './music.ts'
 import { guitarShapes } from './shapes.ts'
@@ -122,6 +129,35 @@ describe('diatonic chords', () => {
     ])
   })
 
+  it('builds chromatic roots and custom chord symbols', () => {
+    expect(chromaticRoots('C', 'major', 'natural')).toEqual([
+      'C',
+      'C#',
+      'D',
+      'D#',
+      'E',
+      'F',
+      'F#',
+      'G',
+      'G#',
+      'A',
+      'A#',
+      'B',
+    ])
+    expect(chordSymbolFor('C', 'minor', 'triad')).toBe('Cm')
+    expect(chordSymbolFor('F', 'minor', 'seventh')).toBe('Fm7')
+    expect(chordSymbolFor('C', 'major', 'seventh')).toBe('C7')
+    expect(chordSymbolFor('C', 'major', 'majorSeventh')).toBe('Cmaj7')
+    expect(chordSymbolFor('B', 'dim', 'triad')).toBe('Bdim')
+    expect(chordSymbolFor('B', 'dim', 'seventh')).toBe('Bm7b5')
+    expect(chordTones('Cm').map((tone) => tone.name)).toEqual(['C', 'Eb', 'G'])
+    expect(chordTones('Fm').map((tone) => tone.name)).toEqual(['F', 'Ab', 'C'])
+    expect(chordSymbolFor('C', 'aug', 'majorSeventh')).toBe('C+maj7')
+    expect(chordTones('Caug7').length).toBe(4)
+    expect(chordTones('C+maj7').length).toBe(4)
+    expect(chordTones('Cdim7').length).toBe(4)
+  })
+
   it('places every diatonic root on the circle by pitch class', () => {
     expect(new Set(CIRCLE_KEYS.map((key) => pitchClass(key))).size).toBe(12)
     const chords = diatonicChords('F#', 'major', 'natural', false)
@@ -132,6 +168,33 @@ describe('diatonic chords', () => {
 })
 
 describe('chord colors and playback voicing', () => {
+  it('roots the scale on the selected chord', () => {
+    expect(scaleContextForSymbol('Am', 'C', 'major')).toEqual({ tonic: 'A', mode: 'minor' })
+    expect(scaleContextForSymbol('F', 'C', 'major')).toEqual({ tonic: 'F', mode: 'major' })
+    expect(scaleTones('A', 'minor', 'natural').map((tone) => tone.name)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G'])
+  })
+
+  it('builds extra fretboard scales from the chord root', () => {
+    expect(resolveScaleKind('auto', 'Am', 'C', 'major', 'natural')).toBe('naturalMinor')
+    expect(resolveScaleKind('auto', 'C', 'C', 'major', 'harmonic')).toBe('major')
+    expect(resolveScaleKind('auto', 'Am', 'C', 'major', 'harmonic')).toBe('harmonicMinor')
+    expect(scaleTonesForKind('A', 'dorian').map((tone) => tone.name)).toEqual(['A', 'B', 'C', 'D', 'E', 'F#', 'G'])
+    expect(scaleTonesForKind('G', 'mixolydian').map((tone) => tone.name)).toEqual(['G', 'A', 'B', 'C', 'D', 'E', 'F'])
+    expect(scaleTonesForKind('A', 'melodicMinor').map((tone) => tone.name)).toEqual(['A', 'B', 'C', 'D', 'E', 'F#', 'G#'])
+    expect(scaleTonesForKind('C', 'majorPentatonic').map((tone) => tone.name)).toEqual(['C', 'D', 'E', 'G', 'A'])
+    expect(scaleTonesForKind('A', 'minorPentatonic').map((tone) => tone.name)).toEqual(['A', 'C', 'D', 'E', 'G'])
+    expect(scaleTonesForKind('A', 'blues').map((tone) => tone.name)).toEqual(['A', 'C', 'D', 'Eb', 'E', 'G'])
+    expect(resolveBoardScale('dorian', 'Am', 'C', 'major', 'natural').tones.map((tone) => tone.name)).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F#',
+      'G',
+    ])
+  })
+
   it('classifies G7 chord tones', () => {
     const tones = chordTones('G7')
     expect(tones.map((tone) => [tone.name, tone.role, tone.degreeLabel])).toEqual([

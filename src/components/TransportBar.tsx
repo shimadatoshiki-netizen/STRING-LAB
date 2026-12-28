@@ -12,7 +12,7 @@ import { cn } from './cn.ts'
 const TIME_SIGNATURES: TimeSignature[] = ['4/4', '3/4', '6/8', '5/8']
 
 export function TransportBar() {
-  const { session, setBpm, setTimeSig, setLoop } = useSession()
+  const { session, chartPlayable, setBpm, setTimeSig, setLoop } = useSession()
   const audio = useAudio()
   const [metroOpen, setMetroOpen] = useState(false)
   const [stageOpen, setStageOpen] = useState(false)
@@ -22,7 +22,7 @@ export function TransportBar() {
     diatonicChords(session.tonic, session.mode, session.minorVariant, session.sevenths),
   )
   const beats = meterOf(session.timeSig).beats
-  const disabled = session.progression.length === 0
+  const disabled = session.progression.length === 0 || !chartPlayable
 
   const metroOn = session.metronome || audio.clicking
   const moving = audio.playing || audio.clicking
@@ -159,6 +159,9 @@ export function TransportBar() {
             +
           </button>
         </div>
+        {!chartPlayable && session.progression.length > 0 && (
+          <p className="mt-1 text-xs text-dom">このコード配置は今の再生では鳴らせません。Phase 2 で対応します。</p>
+        )}
         {audio.error && <p className="mt-1 text-xs text-dom">{audio.error}</p>}
       </div>
     </footer>

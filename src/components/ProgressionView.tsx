@@ -7,6 +7,7 @@ import {
   romanForSymbol,
 } from '../theory/music.ts'
 import { cn } from './cn.ts'
+import { ChartEditor } from './ChartEditor.tsx'
 import { HelpTip } from './HelpTip.tsx'
 import { Disclosure } from './ui.tsx'
 
@@ -27,7 +28,7 @@ export function ProgressionView() {
           <h2 className="font-display text-2xl font-semibold tracking-tight">コード進行</h2>
           <HelpTip label="コード進行">
             <ul className="space-y-2">
-              <li>五度圏で追加したコードがここに並びます。</li>
+              <li>小節と拍を選んでから、ダイアトニックコードか、ルートと種類を選んで譜面に入れます。</li>
               <li>カードを選ぶと、そのコードが指板に出ます。前・後で並べ替え、×で削除します。</li>
               <li>名前をつけて保存し、あとから読み込めます。</li>
             </ul>
@@ -43,9 +44,11 @@ export function ProgressionView() {
         </button>
       </div>
 
+      {open && <ChartEditor />}
+
       {open && (session.progression.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
-          五度圏のダイアトニックコードをタップすると、ここに並びます。
+          小節と拍を選んでから、ダイアトニックコードをタップするとここに並びます。
         </div>
       ) : (
         <div className="flex gap-2 overflow-x-auto pb-2">

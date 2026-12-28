@@ -5,7 +5,6 @@ import {
   diatonicAtPitchClass,
   diatonicChords,
   displayChordSymbol,
-  functionLabel,
   keySignatureLabel,
   modeLabel,
   pitchClass,
@@ -14,8 +13,16 @@ import {
   type HarmonicFunction,
 } from '../theory/music.ts'
 import { cn } from './cn.ts'
+import { CustomChordPicker } from './CustomChordPicker.tsx'
+import { DiatonicChordPicker } from './DiatonicChordPicker.tsx'
 import { HelpTip } from './HelpTip.tsx'
 import { Segmented } from './ui.tsx'
+
+const FUNCTION_NODE: Record<HarmonicFunction, string> = {
+  tonic: 'border-tonic bg-tonic/15 text-tonic',
+  subdominant: 'border-sub bg-sub/15 text-sub',
+  dominant: 'border-dom bg-dom/20 text-dom',
+}
 
 function point(index: number, radius: number) {
   const theta = (index * Math.PI) / 6
@@ -23,12 +30,6 @@ function point(index: number, radius: number) {
     x: 50 + radius * Math.sin(theta),
     y: 50 - radius * Math.cos(theta),
   }
-}
-
-const FUNCTION_NODE: Record<HarmonicFunction, string> = {
-  tonic: 'border-tonic bg-tonic/15 text-tonic',
-  subdominant: 'border-sub bg-sub/15 text-sub',
-  dominant: 'border-dom bg-dom/20 text-dom',
 }
 
 export function CircleView() {
@@ -70,7 +71,7 @@ export function CircleView() {
         <h2 className="font-display text-2xl font-semibold tracking-tight">五度圏</h2>
         <HelpTip label="五度圏">
           <ul className="space-y-2">
-            <li>色のついたコードをタップすると、進行の末尾に追加されます。</li>
+            <li>色のついたコードか、下のルートと種類で、選択中の小節へコードを入れます。</li>
             <li>うすいキーをタップするか、下のキー一覧から転調できます。</li>
             <li>緑はトニック、青はサブドミナント、黄はドミナントです。</li>
           </ul>
@@ -120,28 +121,24 @@ export function CircleView() {
             定番進行を追加
           </button>
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {chords.map((chord) => (
-            <button
-              key={chord.roman}
-              type="button"
-              data-testid={`diatonic-${chord.roman}`}
-              onClick={() => {
-                addChord(chord.symbol)
-                announce(`${displayChordSymbol(chord.symbol)} を追加しました`)
-              }}
-              className={cn(
-                'min-w-[5.4rem] shrink-0 rounded-2xl border px-3 py-3 text-left',
-                FUNCTION_NODE[chord.fn],
-              )}
-            >
-              <span className="block text-[11px] opacity-80">{chord.roman}</span>
-              <span className="font-display text-xl leading-none font-semibold">
-                {displayChordSymbol(chord.symbol)}
-              </span>
-              <span className="mt-1 block text-[10px] opacity-75">{functionLabel(chord.fn)}</span>
-            </button>
-          ))}
+        <DiatonicChordPicker
+          chords={chords}
+          onPick={(symbol) => {
+            addChord(symbol)
+            announce(`${displayChordSymbol(symbol)} を選択中の小節へ入れました`)
+          }}
+        />
+        <div className="mt-3">
+          <CustomChordPicker
+            tonic={session.tonic}
+            mode={session.mode}
+            variant={session.minorVariant}
+            sevenths={session.sevenths}
+            onPick={(symbol) => {
+              addChord(symbol)
+              announce(`${displayChordSymbol(symbol)} を選択中の小節へ入れました`)
+            }}
+          />
         </div>
       </div>
 
@@ -190,7 +187,7 @@ export function CircleView() {
                 onClick={() => {
                   if (marker.chord) {
                     addChord(marker.chord.symbol)
-                    announce(`${displayChordSymbol(marker.chord.symbol)} を追加しました`)
+                    announce(`${displayChordSymbol(marker.chord.symbol)} を選択中の小節へ入れました`)
                     return
                   }
                   setTonic(marker.key)
@@ -220,6 +217,9 @@ export function CircleView() {
         </div>
       </div>
 
+      <p className="text-center text-xs text-muted">
+        コードは選択中の小節・拍へ入ります。キー外のコードはルートと種類から入れます。キーのタップは転調だけです。
+      </p>
       <p className="sr-only" aria-live="polite">
         {notice}
       </p>

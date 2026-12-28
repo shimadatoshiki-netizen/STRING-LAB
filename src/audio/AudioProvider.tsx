@@ -28,7 +28,7 @@ interface AudioApi {
 const PlaybackContext = createContext<AudioApi | null>(null)
 
 export function AudioProvider({ children }: { children: ReactNode }) {
-  const { session, setBpm, setMetronome } = useSession()
+  const { session, chartPlayable, setBpm, setMetronome } = useSession()
   const [playing, setPlaying] = useState(false)
   const [clicking, setClicking] = useState(false)
   const [index, setIndex] = useState<number | null>(null)
@@ -94,7 +94,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         stopPlayback()
         return
       }
-      if (session.progression.length === 0) return
+      if (session.progression.length === 0 || !chartPlayable) return
       publish(session.metronome)
       try {
         await startPlayback()

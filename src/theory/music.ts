@@ -1,4 +1,4 @@
-import { Chord, Interval, Key, Note } from 'tonal'
+import { Chord, Interval, Key, Note, Scale } from 'tonal'
 
 /** Clockwise from C at 12 o'clock. One spelling per pitch class. */
 export const CIRCLE_KEYS = [
@@ -19,6 +19,55 @@ export const CIRCLE_KEYS = [
 export type CircleKey = (typeof CIRCLE_KEYS)[number]
 export type Mode = 'major' | 'minor'
 export type MinorVariant = 'natural' | 'harmonic'
+export type ScaleKind =
+  | 'auto'
+  | 'major'
+  | 'naturalMinor'
+  | 'harmonicMinor'
+  | 'melodicMinor'
+  | 'dorian'
+  | 'mixolydian'
+  | 'majorPentatonic'
+  | 'minorPentatonic'
+  | 'blues'
+export type ResolvedScaleKind = Exclude<ScaleKind, 'auto'>
+
+export const SCALE_KIND_OPTIONS: { value: ScaleKind; label: string }[] = [
+  { value: 'auto', label: 'コード' },
+  { value: 'major', label: 'メジャー' },
+  { value: 'naturalMinor', label: 'マイナー' },
+  { value: 'harmonicMinor', label: 'ハーモニックマイナー' },
+  { value: 'melodicMinor', label: 'メロディックマイナー' },
+  { value: 'dorian', label: 'ドリアン' },
+  { value: 'mixolydian', label: 'ミクソリディアン' },
+  { value: 'majorPentatonic', label: 'メジャーペンタ' },
+  { value: 'minorPentatonic', label: 'マイナーペンタ' },
+  { value: 'blues', label: 'ブルース' },
+]
+
+const SCALE_TONAL_NAME: Record<ResolvedScaleKind, string> = {
+  major: 'major',
+  naturalMinor: 'minor',
+  harmonicMinor: 'harmonic minor',
+  melodicMinor: 'melodic minor',
+  dorian: 'dorian',
+  mixolydian: 'mixolydian',
+  majorPentatonic: 'major pentatonic',
+  minorPentatonic: 'minor pentatonic',
+  blues: 'blues',
+}
+
+const SCALE_KIND_LABEL: Record<ResolvedScaleKind, string> = {
+  major: 'メジャー',
+  naturalMinor: 'マイナー',
+  harmonicMinor: 'ハーモニックマイナー',
+  melodicMinor: 'メロディックマイナー',
+  dorian: 'ドリアン',
+  mixolydian: 'ミクソリディアン',
+  majorPentatonic: 'メジャーペンタトニック',
+  minorPentatonic: 'マイナーペンタトニック',
+  blues: 'ブルース',
+}
 export type TimeSignature = '4/4' | '3/4' | '6/8' | '5/8'
 export type Instrument = 'bass' | 'guitar'
 export type Timbre = 'clean' | 'warm' | 'slap'
@@ -110,6 +159,40 @@ export function scaleNotes(tonic: string, mode: Mode, variant: MinorVariant): st
   return [...keyScale(tonic, mode, variant).scale]
 }
 
+export function isScaleKind(value: unknown): value is ScaleKind {
+  return SCALE_KIND_OPTIONS.some((option) => option.value === value)
+}
+
+export function scaleKindLabel(kind: ResolvedScaleKind): string {
+  return SCALE_KIND_LABEL[kind]
+}
+
+export function resolveScaleKind(
+  kind: ScaleKind,
+  symbol: string,
+  fallbackTonic: string,
+  fallbackMode: Mode,
+  minorVariant: MinorVariant,
+): ResolvedScaleKind {
+  if (kind !== 'auto') return kind
+  const context = scaleContextForSymbol(symbol, fallbackTonic, fallbackMode)
+  if (context.mode === 'major') return 'major'
+  return minorVariant === 'harmonic' ? 'harmonicMinor' : 'naturalMinor'
+}
+
+function namedScale(tonic: string, kind: ResolvedScaleKind): { notes: string[]; intervals: string[] } {
+  const scale = Scale.get(`${tonic} ${SCALE_TONAL_NAME[kind]}`)
+  if (scale.empty || scale.notes.length === 0) {
+    const fallback = keyScale(tonic, kind === 'major' || kind === 'mixolydian' || kind === 'majorPentatonic' ? 'major' : 'minor', 'natural')
+    return { notes: [...fallback.scale], intervals: [...fallback.intervals] }
+  }
+  return { notes: [...scale.notes], intervals: [...scale.intervals] }
+}
+
+export function namedScaleNotes(tonic: string, kind: ResolvedScaleKind): string[] {
+  return namedScale(tonic, kind).notes
+}
+
 export function relativeKey(tonic: string, mode: Mode): string {
   if (mode === 'major') return Key.majorKey(tonic).minorRelative
   return Key.minorKey(tonic).relativeMajor
@@ -124,7 +207,7 @@ export function keySignatureLabel(tonic: string, mode: Mode): string {
 
 export function modeLabel(mode: Mode, variant: MinorVariant): string {
   if (mode === 'major') return 'メジャー'
-  return variant === 'harmonic' ? '和声短調' : '自然短調'
+  return variant === 'harmonic' ? 'ハーモニックマイナー' : 'マイナー'
 }
 
 function romanFor(index: number, symbol: string): string {
@@ -205,9 +288,16 @@ export function makeSpeller(
   mode: Mode,
   variant: MinorVariant,
 ): (pc: number) => string {
-  const preferFlats = alteration(tonic, mode) < 0
+  return makeSpellerFromNotes(tonic, scaleNotes(tonic, mode, variant), alteration(tonic, mode) < 0)
+}
+
+export function makeSpellerFromNotes(
+  tonic: string,
+  notes: string[],
+  preferFlats = tonic.includes('b') || notes.some((note) => note.includes('b')),
+): (pc: number) => string {
   const names = (preferFlats ? FLATS : SHARPS).slice()
-  for (const note of scaleNotes(tonic, mode, variant)) {
+  for (const note of notes) {
     names[pitchClass(note)] = Note.pitchClass(note)
   }
   return (pc: number) => names[((pc % 12) + 12) % 12] ?? 'C'
@@ -240,6 +330,37 @@ export function chordTones(symbol: string): ToneInfo[] {
 export function scaleTones(tonic: string, mode: Mode, variant: MinorVariant): ToneInfo[] {
   const scale = keyScale(tonic, mode, variant)
   return scale.scale.map((name, index) => toneFrom(name, scale.intervals[index] ?? '1P'))
+}
+
+export function scaleTonesForKind(tonic: string, kind: ResolvedScaleKind): ToneInfo[] {
+  const scale = namedScale(tonic, kind)
+  return scale.notes.map((name, index) => toneFrom(name, scale.intervals[index] ?? '1P'))
+}
+
+export function resolveBoardScale(
+  kind: ScaleKind,
+  symbol: string,
+  fallbackTonic: string,
+  fallbackMode: Mode,
+  minorVariant: MinorVariant,
+): { tonic: string; kind: ResolvedScaleKind; tones: ToneInfo[] } {
+  const tonic = scaleContextForSymbol(symbol, fallbackTonic, fallbackMode).tonic
+  const resolved = resolveScaleKind(kind, symbol, fallbackTonic, fallbackMode, minorVariant)
+  return { tonic, kind: resolved, tones: scaleTonesForKind(tonic, resolved) }
+}
+
+/** Scale rooted on the active chord: minor-third chords use the minor scale. */
+export function scaleContextForSymbol(
+  symbol: string,
+  fallbackTonic: string,
+  fallbackMode: Mode,
+): { tonic: string; mode: Mode } {
+  const chord = Chord.get(symbol)
+  if (!chord.tonic) return { tonic: fallbackTonic, mode: fallbackMode }
+  return {
+    tonic: chord.tonic,
+    mode: chord.intervals.includes('3m') ? 'minor' : 'major',
+  }
 }
 
 export function toneByPc(tones: ToneInfo[], pc: number): ToneInfo | null {
@@ -313,4 +434,46 @@ export function voiceMidi(symbol: string, instrument: Instrument): number[] {
 
 export function isCircleKey(value: string): value is CircleKey {
   return (CIRCLE_KEYS as readonly string[]).includes(value)
+}
+
+export type ChordQuality = 'major' | 'minor' | 'dim' | 'aug'
+export type ChordExtension = 'triad' | 'seventh' | 'majorSeventh'
+
+export const CHORD_QUALITY_OPTIONS: { value: ChordQuality; label: string }[] = [
+  { value: 'major', label: 'メジャー' },
+  { value: 'minor', label: 'マイナー' },
+  { value: 'dim', label: '°' },
+  { value: 'aug', label: '+' },
+]
+
+export const CHORD_EXTENSION_OPTIONS: { value: ChordExtension; label: string }[] = [
+  { value: 'triad', label: '三和音' },
+  { value: 'seventh', label: '7' },
+  { value: 'majorSeventh', label: 'M7' },
+]
+
+export function chromaticRoots(tonic: string, mode: Mode, variant: MinorVariant): string[] {
+  const spell = makeSpeller(tonic, mode, variant)
+  return Array.from({ length: 12 }, (_, pc) => spell(pc))
+}
+
+export function chordSymbolFor(root: string, quality: ChordQuality, extension: ChordExtension): string {
+  if (quality === 'major') {
+    if (extension === 'seventh') return `${root}7`
+    if (extension === 'majorSeventh') return `${root}maj7`
+    return root
+  }
+  if (quality === 'minor') {
+    if (extension === 'seventh') return `${root}m7`
+    if (extension === 'majorSeventh') return `${root}mMaj7`
+    return `${root}m`
+  }
+  if (quality === 'dim') {
+    if (extension === 'seventh') return `${root}m7b5`
+    if (extension === 'majorSeventh') return `${root}dim7`
+    return `${root}dim`
+  }
+  if (extension === 'seventh') return `${root}aug7`
+  if (extension === 'majorSeventh') return `${root}+maj7`
+  return `${root}aug`
 }

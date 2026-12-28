@@ -19,10 +19,13 @@ import {
   intervalBetween,
   intervalLabel,
   makeSpeller,
-  modeLabel,
+  makeSpellerFromNotes,
   pitchClass,
   prettifyAccidentals,
-  scaleTones,
+  isScaleKind,
+  resolveBoardScale,
+  scaleKindLabel,
+  SCALE_KIND_OPTIONS,
   toneByPc,
   type ToneInfo,
   type ToneRole,
@@ -49,13 +52,21 @@ const ROLE_NAME: Record<ToneRole, string> = {
 }
 
 export function FretboardView() {
-  const { session, setInstrument, setTimbre, setBoardMode, setLabelMode, setBassPosition, setGuitarShapeId } = useSession()
+  const { session, setInstrument, setTimbre, setBoardMode, setScaleKind, setLabelMode, setBassPosition, setGuitarShapeId } = useSession()
   const audio = useAudio()
   const scroller = useRef<HTMLDivElement>(null)
   const symbol = resolveActiveSymbol(session, audio.playing ? audio.index : null)
   const strings = tuning(session.instrument)
-  const spell = makeSpeller(session.tonic, session.mode, session.minorVariant)
-  const tones = session.boardMode === 'chord' ? chordTones(symbol) : scaleTones(session.tonic, session.mode, session.minorVariant)
+  const scaleKind = isScaleKind(session.scaleKind) ? session.scaleKind : 'auto'
+  const boardScale = resolveBoardScale(scaleKind, symbol, session.tonic, session.mode, session.minorVariant)
+  const spell =
+    session.boardMode === 'scale'
+      ? makeSpellerFromNotes(
+          boardScale.tonic,
+          boardScale.tones.map((tone) => tone.name),
+        )
+      : makeSpeller(session.tonic, session.mode, session.minorVariant)
+  const tones = session.boardMode === 'chord' ? chordTones(symbol) : boardScale.tones
   const shapes = session.instrument === 'guitar' && session.boardMode === 'chord' ? guitarShapes(symbol) : []
   const shape = shapes.find((item) => item.id === session.guitarShapeId) ?? null
   const rootPc = tones.find((tone) => tone.role === 'root')?.pc ?? pitchClass(session.tonic)
@@ -83,7 +94,8 @@ export function FretboardView() {
             <HelpTip label="指板">
               <ul className="space-y-2">
                 <li>フレットをタップすると、音名とオクターブ、度数を確認して鳴らせます。</li>
-                <li>構成音は選択中か再生中のコード、スケールは今のキーです。</li>
+                <li>構成音とスケールは、選択中か再生中のコードに合わせます。</li>
+                <li>スケール表示では、メジャー、マイナー、モード、ペンタトニック、ブルースを選べます。「コード」はコードの長短に合わせます。</li>
                 <li>ベースは選んだポジションを濃く表示します。点のあるポジションにルートがあります。</li>
                 <li>ギターではコードフォームを選ぶと、その形だけを濃く表示します。</li>
               </ul>
@@ -125,6 +137,22 @@ export function FretboardView() {
             { value: 'scale', label: 'スケール' },
           ]}
         />
+        {session.boardMode === 'scale' && (
+          <select
+            aria-label="スケールの種類"
+            value={scaleKind}
+            onChange={(event) => {
+              if (isScaleKind(event.target.value)) setScaleKind(event.target.value)
+            }}
+            className="h-9 min-w-44 rounded-full border border-line bg-ink px-3 text-sm text-paper"
+          >
+            {SCALE_KIND_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        )}
         <Segmented
           label="ラベル"
           value={session.labelMode}
@@ -148,7 +176,7 @@ export function FretboardView() {
         <p className="shrink-0 text-sm text-muted">
           {session.boardMode === 'chord'
             ? `${displayChordSymbol(symbol)} の構成音`
-            : `${prettifyAccidentals(session.tonic)} ${modeLabel(session.mode, session.minorVariant)} のスケール`}
+            : `${prettifyAccidentals(boardScale.tonic)} ${scaleKindLabel(boardScale.kind)} のスケール`}
         </p>
         {tones.map((tone) => (
           <span
